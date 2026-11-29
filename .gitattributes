@@ -1,0 +1,8 @@
+# Never rewrite line endings in binary files (the site logo was corrupted this way).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.gif binary
+*.svg -text

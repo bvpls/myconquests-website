@@ -11,7 +11,10 @@ name: Deploy site
 
 on:
   push:
-    branches: [main, app-builds]
+    branches: [main]
+  # Sent by the app repository after it updates the app-builds branch.
+  repository_dispatch:
+    types: [app-build]
   workflow_dispatch:
 
 permissions:

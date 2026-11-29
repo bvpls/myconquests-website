@@ -1,0 +1,58 @@
+# Publishes myconquests.com with GitHub Pages.
+#
+# The site itself comes from `main`. The web app builds come from the
+# `app-builds` branch, which the app repository's "Web app" workflow updates:
+#   app-builds/app  -> https://myconquests.com/app/   (public, release tags)
+#   app-builds/beta -> https://myconquests.com/beta/  (test, every push to main)
+#
+# Requires: Settings -> Pages -> Source = "GitHub Actions".
+
+name: Deploy site
+
+on:
+  push:
+    branches: [main, app-builds]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+
+      - name: Add web app builds
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" app-builds >/dev/null; then
+            git clone --depth 1 --branch app-builds "https://github.com/${GITHUB_REPOSITORY}.git" builds
+            for target in app beta; do
+              if [[ -d "builds/$target" ]]; then
+                cp -r "builds/$target" "site/$target"
+              fi
+            done
+          fi
+          rm -rf site/.git site/.github
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -57,5 +57,32 @@ jobs:
         with:
           path: site
 
-      - id: deployment
+      # GitHub sometimes can't see the freshly uploaded artifact yet
+      # ("No artifacts named github-pages were found"). Wait and retry
+      # instead of leaving the site on the old build.
+      - id: first_try
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+
+      - name: Wait before retrying
+        if: steps.first_try.outcome == 'failure'
+        run: sleep 30
+
+      - id: second_try
+        if: steps.first_try.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Wait before the last try
+        if: steps.first_try.outcome == 'failure' && steps.second_try.outcome == 'failure'
+        run: sleep 60
+
+      - id: last_try
+        if: steps.first_try.outcome == 'failure' && steps.second_try.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+      - id: deployment
+        name: Page URL
+        run: |
+          url="${{ steps.first_try.outputs.page_url }}${{ steps.second_try.outputs.page_url }}${{ steps.last_try.outputs.page_url }}"
+          echo "page_url=$url" >> "$GITHUB_OUTPUT"
